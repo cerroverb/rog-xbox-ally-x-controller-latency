@@ -26,4 +26,4 @@ Tools:
 - tools/mic-click.c: records the built-in microphone (hw:1,4) with a CLOCK_MONOTONIC time per sample. The microphone path may need enabling first: alsaucm -c hw:1 set _verb HiFi set _enadev Mic. Build with gcc -O2 -o mic-click mic-click.c -lasound.
 - tools/click-delay.py CLICKFILE USBDUMP: pairs button clicks with USB reports and prints press and release delays.
 
-Work in progress: a patch that removes the press hold-off, shortens the stick and trigger averaging and sends stick reports on every change, applied to a copy of the ASUS image. It is not published until it has been flashed and measured.
+- tools/patch-v322.py ASUS_IMAGE OUTPUT [--avg N] [--keep-scan]: makes a lower-latency copy of the ASUS v322 image. Press count 0 on all 19 buttons, button scan every 1 ms, stick and trigger averaging over N samples (default 1), stick values sent every 1 ms. It checks the input sha256 and every original byte, and recomputes the bank A checksum. 42 bytes change, all in bank A. Not yet flashed or measured on hardware, so use at your own risk; the ASUS image restores the stock behaviour.
