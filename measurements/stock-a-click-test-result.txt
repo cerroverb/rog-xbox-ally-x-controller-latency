@@ -1,0 +1,4 @@
+clicks 136, audio peak 4480
+press: 74 paired, delay ms median 22.17 p10 19.90 p90 24.52 min 17.86 max 26.18
+release: 61 paired, delay ms median 30.68 p10 0.73 p90 50.05 min 0.19 max 56.27
+press minus release (median): -8.51 ms

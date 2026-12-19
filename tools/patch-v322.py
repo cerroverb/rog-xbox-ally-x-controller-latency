@@ -7,6 +7,8 @@ original bytes first and the bank A checksum is recomputed, so the boot code acc
             routine, from the per-tick input path (the 5 ms scan stays as well). --keep-scan leaves this out
   average   stick and trigger moving average 16 -> N samples (default 1, i.e. no averaging; N = 1, 2, 4, 8 or 16)
   sticks    stick values are copied into the report every tick instead of only when their upper byte changes
+  sqrt      the stick length square root halves and quarters with shifts instead of two signed divisions per
+            step (its operands are never negative, so the result is identical)
 Only bank A (0x2000-0x1dfff) changes, which is the region fwupd writes.
 """
 import argparse, hashlib, struct, sys
@@ -60,6 +62,11 @@ def patch_scan_every_tick(image):
     replace(image, STICK_CALL, jal(STICK_CALL, STICK_ROUTINE), jal(STICK_CALL, SCAN_ROUTINE))
 
 
+def patch_sqrt_shifts(image):
+    replace(image, 0x104ca, bytes.fromhex('40001016'), bytes.fromhex('4000040a'))  # divsr r0, r0, r4(=2) -> srai r0, r0, 1
+    replace(image, 0x104ce, bytes.fromhex('40109436'), bytes.fromhex('4010880a'))  # divsr r1, r1, r5(=4) -> srai r1, r1, 2
+
+
 def fix_checksum(image):
     checksum = (-sum(image[BANK_A_START:BANK_A_END + 1])) & 0xffff
     image[BANK_A_HEADER:BANK_A_HEADER + 2] = struct.pack('>H', checksum)
@@ -79,6 +86,7 @@ patch_buttons(image)
 if args.avg != 16:
     patch_average(image, args.avg)
 patch_stick_every_tick(image)
+patch_sqrt_shifts(image)
 if not args.keep_scan:
     patch_scan_every_tick(image)
 fix_checksum(image)
