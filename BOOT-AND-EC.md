@@ -36,6 +36,26 @@ EC
 - The countdown 0x800175 is armed by the standby path once the controller has acknowledged (0x80016f bits 2 and 3, set only after controller replies), by the sleep entry path 0x1ed38 (reached from 0x1dea2), and by two timers in 0x43fea that run while 0x80045e bit 3 is set (set by the shutdown paths; entry 0 of the watched-flag table at file 0x53994): one starts at 950 at shutdown and arms at 170, the other starts at 700 and arms at 5.
 - The shutdown sequence (0x1edbe, 0x1eac4) drives EC GPIO 36 low. While it is low, the queue task 0x2ace0 clears the ring and the held request.
 
+Host access to EC RAM
+
+- Port 0x66 command 0x92 with two data bytes (address high, low) returns the byte at 0x800000 + address. Command 0x93 with three data bytes (address high, low, value) writes it (handler 0xaffc/0xb02e, address built at 0xb08c and 0xb0c8). Both reach 0x800000-0x80ffff, which includes the controller queue, the held request and the off countdown.
+- The standard ACPI read and write commands 0x80 and 0x81 (0x18726, 0x18742) only reach 0x800300-0x8003ff, the same 256 bytes the host sees at 0xfedd8300.
+- The command table of port 0x66 (0x1815c, tables at runtime 0x5003c and 0x4febc) also maps 0x86, 0x97, 0x98 and 0x99 to the same handlers as port 0x6c.
+- tools/rc74xa-ec is a kernel module that sends 0x92 and 0x93 through the kernel's ec_transaction(), which holds the EC driver's lock, so its transfers never interleave with ACPI EC traffic. The EC finishes a port 0x66 command before it reads the next one, so a sequence sent from the module completes before the EC main loop runs again.
+
+Controller power cycle at runtime
+
+- Command 0x98 sets 0x8003a0 bit 1. With 0x800175 nonzero, command 0x86 then cuts GPIO 96 (0x27c4e), clears the ring (0x28f16), waits on the hardware timer (0x12768, no task switch) and, because of that bit, calls 0x27050, which switches GPIO 96 on again and queues bb (without AC), b6, bf and b8. No b1 is queued on this path.
+- The held request 0x801021 is not touched by 0x28f16 and survives the cut.
+- rc74xa_ec "cycle" sends 0x98, writes 0x28 to 0x800175, sends 0x86 and replaces every queued entry with c0 before the EC can send any of them.
+
+Loader entry when the application faults early in start-up
+
+- The EC sends nothing to the controller until bit 5 of 0x80030a is set by the controller's 0xd2 status reply. An application that faults before it answers that read never receives a command, and USB enumeration does not complete either.
+- rc74xa_ec "cycleflood" runs the power cycle above and then, for 1.5 s, keeps the ring filled with c0 followed by c1 and keeps bit 5 set. The EC then sends commands 16 (data 0) and 15 as soon as the controller's I2C slave answers, and the controller enumerates as 048d:89dc (ITE Upgrade Mode).
+- In upgrade mode fwupd main (asus-hid, quirk HIDRAW\VEN_048D&DEV_89DC with is-bootloader) writes bank A with fwupdtool install-blob, and fwupdtool firmware-dump reads the whole flash back.
+- Leftover c1 entries and a held c1 send the controller straight back into the loader after the next power-on. Write 0 to 0x801021 and copy the read index (0x80101d) into the write index (0x801020) before cycling it into the application.
+
 Watched-flag table
 
 - File 0x53994, 14-byte entries: flag address, bit mask, debounce counter address, threshold, handler. Walked by 0x43a84. Entries: system off (0x80045e bit 3) 0x43fea, AC present (0x800344 bit 0) 0x4428c, 0x800751 bit 0 0x442b8, 0x800352 bit 5 0x442d4, 0x80128d bits 0, 3, 4, 2, and 0x80030a bits 0 and 1 (key codes 50/118 and 33/6).
