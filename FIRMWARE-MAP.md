@@ -15,6 +15,7 @@ Buttons
 - Press: callback 0x11636 reads the button's mode from the table at gp+0x49c (defaults from 0x1b4dc, 4 bytes per button, mode 2 for all) and its output from the profile at gp+0x48c (defaults from 0x1b54c, 22 bytes per button: type, output code, ...). The direct path 0x10ef4 sets the output bit. Release callback 0x11ddc clears it through the switch at 0x116be.
 - Output codes: 1 A, 2 B, 3 X, 4 Y, 5 LB, 6 RB, 7 L3, 8 R3, 17 View, 18 Menu, 19 Xbox (bits 0-10 of the button word gp+0x506), 9-12 D-pad (gp+0x51e), 13 and 14 digital triggers (0x82062, 0x82063), 15 and 16 stick targets.
 - The press and release paths only change gp+0x506 (and call 0xfe62 for USB remote wakeup). On every tick 0x1464a compares gp+0x506 with the last sent word (gp+0x504), copies it into the report (0x8055d) and sets gp+0x519, so a scanned change reaches the report in the same or the next tick. In the patched firmware the scan runs just before 0x1464a in the same tick.
+- Ids 14 and 15 (profile type 2, codes 0x8e and 0x8f): the press path 0x11008 sets 0x8200b or 0x82017 (modifier flags checked by the mode 2 press path for combos) and queues event 0x4023 with the press or release state (0x75ca -> 0x44c4) into an 8-entry queue at gp+0x68c (head gp+0x689, tail gp+0x68a). 0x4950 sends the queue head as a vendor report on the N-KEY interface as soon as that endpoint is free, so these buttons have no extra delay after the scan.
 - Back buttons: press callback 0xfad8 and release callback 0x13326, with slots in the table at 0x1b528 (copied to gp+0x490). A 50 ms counter (0x14e7c) separates taps from holds of 500 ms or more for macro modes. When mapped to a gamepad button they follow the button in real time.
 
 Sticks
@@ -30,6 +31,10 @@ Triggers
 
 - Sampling and averaging: 0x1095c, the same 16-sample ring and mean as the sticks, channels 2 (left) and 3 (right), rings at 0x82740 and 0x82760.
 - Result: an 8-bit value (gp+0x525 left, gp+0x517 right). 0x1464a converts it to 10 bits ((0x80 - v) << 3, clamped to 0x3ff) into report bytes 9-12 and sets gp+0x519 when the 8-bit value changed.
+
+Rumble
+
+- Output report 0x0d (SET_REPORT) carries the two motor strengths. The command handler 0xbde2 scales them (0x14516) and writes them at once over the SMBus block to the two haptic drivers at 0xb0 and 0xb2 (0x10dac). No averaging or timer in between.
 
 Report and USB
 
