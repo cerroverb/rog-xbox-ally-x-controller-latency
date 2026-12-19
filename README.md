@@ -14,6 +14,8 @@ Findings, all on firmware v322:
 
 For comparison, Gamepadla lists about 4 to 11 ms total button latency for wired DualSense and Xbox Series controllers.
 
+FIRMWARE-MAP.md lists every control path (buttons, sticks, triggers, report), the addresses involved and what is needed to handle stick jitter.
+
 Boot and update, as read from the image:
 
 - The flash holds a boot area (0x0000-0x1fff), application bank A (0x2000-0x1dfff), an ITE recovery loader (0x1e000-0x1f3ff, not shipped in the update file), bank B (0x20000-0x3bfff) and per-unit data from 0x3c000.
@@ -25,5 +27,4 @@ Tools:
 - tools/usb-rate.py SECONDS [DUMPFILE]: per-endpoint report rate and gaps from usbmon kernel timestamps. Run as root.
 - tools/mic-click.c: records the built-in microphone (hw:1,4) with a CLOCK_MONOTONIC time per sample. The microphone path may need enabling first: alsaucm -c hw:1 set _verb HiFi set _enadev Mic. Build with gcc -O2 -o mic-click mic-click.c -lasound.
 - tools/click-delay.py CLICKFILE USBDUMP: pairs button clicks with USB reports and prints press and release delays.
-
 - tools/patch-v322.py ASUS_IMAGE OUTPUT [--avg N] [--keep-scan]: makes a lower-latency copy of the ASUS v322 image. Press count 0 on all 19 buttons, button scan every 1 ms, stick and trigger averaging over N samples (default 1), stick values sent every 1 ms. It checks the input sha256 and every original byte, and recomputes the bank A checksum. 42 bytes change, all in bank A. Not yet flashed or measured on hardware, so use at your own risk; the ASUS image restores the stock behaviour.
