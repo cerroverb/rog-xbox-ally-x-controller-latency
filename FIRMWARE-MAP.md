@@ -36,6 +36,10 @@ Rumble
 
 - Output report 0x0d (SET_REPORT) carries the two motor strengths. The command handler 0xbde2 scales them (0x14516) and writes them at once over the SMBus block to the two haptic drivers at 0xb0 and 0xb2 (0x10dac). No averaging or timer in between.
 
+Gyro
+
+- Not handled by the controller MCU. The X20 has a TDK InvenSense ICM-42607 on the processor's own I2C bus (ACPI ICM42607, i2c-1 under AMDI0010:01). On kernel 7.3.9 no driver binds to it: inv_icm42600 does not list the ICM-42607, and ICM-42607 support was still a patch series on the kernel lists. So the gyro is not available to Linux there at all, independent of the controller firmware.
+
 Report and USB
 
 - Report 0x0b, 16 bytes, built from the snapshot at 0x80550 by 0xf850 only when gp+0x519 is set (cleared on use).
