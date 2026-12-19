@@ -20,6 +20,7 @@ Boot and update, as read from the image:
 
 - The flash holds a boot area (0x0000-0x1fff), application bank A (0x2000-0x1dfff), an ITE recovery loader (0x1e000-0x1f3ff, not shipped in the update file), bank B (0x20000-0x3bfff) and per-unit data from 0x3c000.
 - At boot, a table at 0x3fc00 selects the bank. Each bank is checked with a 16-bit checksum: the negated byte sum from header+2 to the bank end must equal the big-endian word at the bank header. On failure the other bank is tried, and if both fail the recovery loader runs (USB 048d:89dc). There is no signature.
+- The fallback covers checksum mismatches only. The application never starts the watchdog and its exception vectors loop on themselves, so an image with a valid checksum that faults stays stopped until the chip loses power. After boot, the loader is reached only through code in the running application (the USB update sequence or EC I2C command 15). BOOT-AND-EC.md has the details, the controller's I2C commands and the EC side of the link.
 - fwupd main (asus-hid write support, fwupd pull request 10750) writes only bank A. On a unit read back with fwupdtool firmware-dump, banks A and B were both identical to the ASUS v322 image.
 
 Tools:
